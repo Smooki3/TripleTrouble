@@ -63,6 +63,65 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .hidden{display:none!important}
 footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 @media(max-width:420px){body{padding:12px}.card{padding:14px}.players{gap:8px}.player{padding:10px}}
+
+/* TRIPLE TROUBLE 2.3 - PREMIUM BLACK AND GOLD DICE ANIMATION */
+.dice-cup { width:154px; height:158px; transform-style:preserve-3d; }
+.cup-body {
+ background:linear-gradient(105deg,#080a0e 0%,#252a32 22%,#080a0e 52%,#30343b 78%,#090b0f 100%);
+ border:2px solid #c99b38;
+ box-shadow:inset 0 5px 15px #ffffff18,inset 0 -14px 18px #000,0 20px 28px #000b;
+}
+.cup-body span {
+ color:#e7bd60;
+ font-size:2.15rem;
+ letter-spacing:-2px;
+ text-shadow:0 2px 3px #000,0 0 12px #d5a43c88;
+}
+.cup-rim {
+ background:linear-gradient(#fff0b0,#d5a43c 35%,#79551b 72%,#eac56c);
+ border:2px solid #f1d58a;
+ box-shadow:0 4px 10px #000a,0 0 9px #d6a53c55;
+}
+.cup-base { background:#050608; }
+.die {
+ border:2px solid #e6e8ed;
+ background:linear-gradient(145deg,#fff 0%,#f0f1f5 65%,#cbd0da 100%);
+ box-shadow:inset 0 3px 5px #fff, inset 0 -6px 0 #c6cbd5,0 10px 18px #0008;
+}
+.dice-stage.cup-active .dice {
+ opacity:1;
+ transform:none;
+}
+.dice-stage.cup-active .die {
+ opacity:0;
+ animation:dice-spill .78s cubic-bezier(.18,.75,.3,1.15) forwards;
+}
+.dice-stage.cup-active .die:nth-child(1) { animation-delay:.42s; }
+.dice-stage.cup-active .die:nth-child(2) { animation-delay:.53s; }
+.dice-stage.cup-active .die:nth-child(3) { animation-delay:.64s; }
+
+.dice-stage.cup-active .dice-cup {
+ animation:premium-cup-action 1.45s ease-in-out forwards;
+}
+@keyframes premium-cup-action {
+ 0% { opacity:0;transform:translate(-50%,-65%) rotateX(15deg) scale(.8); }
+ 9% { opacity:1; }
+ 23% { transform:translate(-50%,-50%) rotateZ(-8deg) rotateX(8deg); }
+ 34% { transform:translate(-50%,-50%) rotateZ(8deg) rotateX(8deg); }
+ 48% { transform:translate(-50%,-48%) rotateZ(-5deg) rotateX(12deg); }
+ 63% { opacity:1;transform:translate(-50%,-43%) rotateX(58deg) rotateZ(-5deg); }
+ 76% { opacity:1;transform:translate(-50%,-38%) rotateX(75deg) rotateZ(4deg); }
+ 100% { opacity:0;transform:translate(-50%,-175%) rotateX(85deg) rotateZ(12deg) scale(.88); }
+}
+@keyframes dice-spill {
+ 0% { opacity:0;transform:translate3d(0,-35px,0) rotateX(0) rotateY(0) scale(.55); }
+ 18% { opacity:1; }
+ 43% { opacity:1;transform:translate3d(-15px,28px,0) rotateX(145deg) rotateY(100deg) scale(1.05); }
+ 62% { transform:translate3d(12px,-9px,0) rotateX(245deg) rotateY(205deg) scale(.96); }
+ 80% { transform:translate3d(-5px,5px,0) rotateX(320deg) rotateY(285deg); }
+ 100% { opacity:1;transform:translate3d(0,0,0) rotateX(360deg) rotateY(360deg); }
+}
+
 </style>
 </head>
 <body>
