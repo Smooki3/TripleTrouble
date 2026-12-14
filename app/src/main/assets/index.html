@@ -45,6 +45,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .message{min-height:52px;text-align:center;color:var(--muted);padding:12px 4px 0;font-weight:600}
 .rules{color:var(--muted);font-size:.9rem;line-height:1.55}
 .rules strong{color:var(--text)}
+
+.profile-setup{margin-top:18px}
+.profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.profile-item{background:#111a29;border:1px solid #34425a;border-radius:12px;padding:12px}
+.profile-fields{display:grid;grid-template-columns:1fr 85px;gap:8px}
+.profile-fields select,.profile-fields input{min-width:0;width:100%}
 .hidden{display:none!important}
 footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 @media(max-width:420px){body{padding:12px}.card{padding:14px}.players{gap:8px}.player{padding:10px}}
@@ -60,6 +66,10 @@ footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 <div class="field"><label for="playerCount">Players</label><select id="playerCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
 <div class="field"><label for="target">Winning score</label><select id="target"><option>100</option><option>150</option><option>200</option><option>250</option></select></div>
 <button class="primary" id="start">START GAME</button>
+</div>
+<div class="profile-setup">
+<h3>Player profiles</h3>
+<div class="profile-grid" id="profileSetup"></div>
 </div>
 <p class="rules">Each roll adds all three dice to your turn total. If <strong>any die shows 3</strong>, you lose only this turn's points. Bank whenever you want to keep them. First to the target wins.</p>
 </section>
@@ -78,9 +88,32 @@ footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 <script>
 let players=[], current=0, turnPoints=0, target=100, gameOver=false, busy=false;
 const $=id=>document.getElementById(id);
+const avatarChoices=['👑','😎','🐺','🔥','🎮'];
+function escapeHTML(value){
+ return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderProfileSetup(){
+ const n=+$('playerCount').value;
+ $('profileSetup').innerHTML=Array.from({length:n},(_,i)=>`
+  <div class="profile-item">
+   <strong>Player ${i+1}</strong>
+   <div class="profile-fields" style="margin-top:8px">
+    <input id="playerName${i}" maxlength="18" placeholder="Player ${i+1}" aria-label="Player ${i+1} name">
+    <select id="playerAvatar${i}" aria-label="Player ${i+1} avatar">
+     ${avatarChoices.map(a=>`<option value="${a}">${a}</option>`).join('')}
+    </select>
+   </div>
+  </div>`).join('');
+}
+$('playerCount').addEventListener('change',renderProfileSetup);
+renderProfileSetup();
 function startGame(){
  const n=+$('playerCount').value; target=+$('target').value;
- players=Array.from({length:n},(_,i)=>({name:`Player ${i+1}`,score:0}));
+ players=Array.from({length:n},(_,i)=>({
+  name:$(`playerName${i}`).value.trim()||`Player ${i+1}`,
+  avatar:$(`playerAvatar${i}`).value,
+  score:0
+ }));
  current=0;turnPoints=0;gameOver=false;busy=false;
  $('setupCard').classList.add('hidden');$('gameCard').classList.remove('hidden');
  $('targetPill').textContent=`TARGET: ${target}`;$('message').textContent="Roll the dice or bank your points.";
@@ -89,7 +122,7 @@ function startGame(){
 function render(){
  $('turnTitle').textContent=gameOver?"GAME OVER":`${players[current].name}'s turn`;
  $('turnScore').textContent=turnPoints;
- $('players').innerHTML=players.map((p,i)=>`<div class="player ${i===current&&!gameOver?'active':''}"><div class="name">${p.name}${i===current&&!gameOver?' · YOUR TURN':''}</div><div class="score">${p.score}</div><div class="status">${p.score>=target?'🏆 Winner':i===current&&!gameOver?'Playing now':'Banked points'}</div></div>`).join('');
+ $('players').innerHTML=players.map((p,i)=>`<div class="player ${i===current&&!gameOver?'active':''}"><div class="name">${p.avatar} ${escapeHTML(p.name)}${i===current&&!gameOver?' · YOUR TURN':''}</div><div class="score">${p.score}</div><div class="status">${p.score>=target?'🏆 Winner':i===current&&!gameOver?'Playing now':'Banked points'}</div></div>`).join('');
  $('roll').disabled=gameOver||busy;$('bank').disabled=gameOver||busy||turnPoints===0;
 }
 function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();}
