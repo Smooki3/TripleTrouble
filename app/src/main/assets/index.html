@@ -68,8 +68,17 @@ footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 <body>
 <main>
 <header><div class="logo">TRIPLE <span>TROUBLE</span></div><div class="tagline">Three dice. One bad 3. Everything at risk this turn.</div></header>
-
-<section class="card" id="setupCard">
+<section class="card" id="menuCard">
+<h2 style="text-align:center">MAIN MENU</h2>
+<div style="display:grid;gap:12px;margin-top:20px">
+<button class="primary" onclick="openAISetup()">🤖 VS AI</button>
+<button class="secondary" onclick="openLocalSetup()">👥 LOCAL MULTIPLAYER</button>
+<button class="secondary" onclick="showAIStats()">🏆 AI STATISTICS</button>
+<button class="secondary" onclick="changeProfile()">👤 CHANGE PROFILE</button>
+</div>
+</section>
+<section class="card hidden" id="setupCard">
+<button class="secondary" onclick="showMainMenu()" style="margin-bottom:12px">← BACK TO MENU</button>
 <h2 style="margin-top:0">Set up the game</h2>
 <div class="setup">
 <div class="field"><label for="playerCount">Players</label><select id="playerCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
@@ -80,7 +89,53 @@ footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 <h3>Player profiles</h3>
 <div class="profile-grid" id="profileSetup"></div>
 </div>
-<p class="rules">Each roll adds all three dice to your turn total. If <strong>any die shows 3</strong>, you lose only this turn's points. Bank whenever you want to keep them. First to the target wins.</p>
+<p class="rules">Each roll adds all three dice to your turn total. Exactly one 3 means BUST: you lose all points accumulated during that turn. Exactly two 3s means DOUBLE TROUBLE: you survive! Three 3s means TRIPLE TROUBLE: you survive! With zero, two, or three 3s, add all three dice values to your turn total. Bank whenever you want to keep your points. First to reach the target wins.</p>
+</section>
+
+<section class="card hidden" id="aiSetupCard">
+<button class="secondary" onclick="showMainMenu()">← BACK TO MENU</button>
+<h2>VS AI SETUP</h2>
+
+<div class="profile-item">
+<label for="aiPlayerName">Your name</label>
+<input id="aiPlayerName" maxlength="18" placeholder="Enter your name">
+<label for="aiPlayerAvatar" style="margin-top:12px">Your avatar</label>
+<select id="aiPlayerAvatar">
+<option>👑</option>
+<option>😎</option>
+<option>🐺</option>
+<option>🔥</option>
+<option>🎮</option>
+</select>
+</div>
+
+<div class="setup" style="margin-top:16px">
+<div class="field">
+<label for="aiDifficulty">AI difficulty</label>
+<select id="aiDifficulty">
+<option value="easy">Easy</option>
+<option value="medium">Medium</option>
+<option value="hard">Hard</option>
+</select>
+</div>
+<div class="field">
+<label for="aiTarget">Winning score</label>
+<select id="aiTarget">
+<option>100</option>
+<option>150</option>
+<option>200</option>
+<option>250</option>
+</select>
+</div>
+</div>
+
+<button class="secondary" onclick="saveProfileAndReturn()" style="width:100%;margin-top:12px">SAVE PROFILE</button>
+<button class="primary" id="startAI" style="width:100%;margin-top:16px">START VS AI</button>
+</section>
+<section class="card hidden" id="statsCard">
+<button class="secondary" onclick="showMainMenu()">← BACK TO MENU</button>
+<h2>🏆 AI STATISTICS</h2>
+<div id="statsContent" style="display:grid;gap:12px;margin-top:16px"></div>
 </section>
 
 <section class="card hidden" id="gameCard">
@@ -93,14 +148,95 @@ footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
 <div class="turnscore"><small>POINTS AT RISK THIS TURN</small><div class="big" id="turnScore">0</div></div>
 <div class="actions" style="margin-top:18px"><button class="primary" id="roll">🎲 ROLL DICE</button><button class="secondary" id="bank">BANK POINTS</button></div>
 <div class="message" id="message">Roll the dice or bank your points.</div>
-<button class="danger" id="restart" style="width:100%;margin-top:8px">Restart game</button>
+<button class="danger" id="restart" style="width:100%;margin-top:8px">MAIN MENU</button>
 </section>
 <footer>Prototype 1.0 · Triple Trouble</footer>
 </main>
 <script>
 let players=[], current=0, turnPoints=0, target=100, gameOver=false, busy=false;
+let gameMode='local', aiDifficulty='easy', aiGameRecorded=false;
 const $=id=>document.getElementById(id);
 const avatarChoices=['👑','😎','🐺','🔥','🎮'];
+function showMainMenu(){
+ const gameVisible=!$('gameCard').classList.contains('hidden');
+ if(gameVisible&&!gameOver&&players.length>0){
+  if(!confirm('You have an unfinished game. Are you sure you want to leave?'))return;
+ }
+ gameMode='local';
+ $('setupCard').classList.add('hidden');
+ $('aiSetupCard').classList.add('hidden');
+ $('statsCard').classList.add('hidden');
+ $('gameCard').classList.add('hidden');
+ $('menuCard').classList.remove('hidden');
+}
+
+function openLocalSetup(){
+ $('menuCard').classList.add('hidden');
+ $('gameCard').classList.add('hidden');
+ $('aiSetupCard').classList.add('hidden');
+ $('setupCard').classList.remove('hidden');
+}
+
+function openAISetup(){
+ $('menuCard').classList.add('hidden');
+ $('setupCard').classList.add('hidden');
+ $('gameCard').classList.add('hidden');
+ $('aiSetupCard').classList.remove('hidden');
+ loadSavedProfile();
+}
+
+function changeProfile(){
+ openAISetup();
+}
+
+function saveProfileAndReturn(){
+ saveProfile();
+ showMainMenu();
+}
+function loadAIStats(){
+ return JSON.parse(localStorage.getItem('tripleTroubleAIStats')||'null')||{
+  overall:{played:0,wins:0,losses:0},
+  easy:{played:0,wins:0,losses:0},
+  medium:{played:0,wins:0,losses:0},
+  hard:{played:0,wins:0,losses:0}
+ };
+}
+
+function saveAIStats(stats){
+ localStorage.setItem('tripleTroubleAIStats',JSON.stringify(stats));
+}
+
+function showAIStats(){
+ $('menuCard').classList.add('hidden');
+ $('setupCard').classList.add('hidden');
+ $('aiSetupCard').classList.add('hidden');
+ $('gameCard').classList.add('hidden');
+
+ const stats=loadAIStats();
+ const records=['overall','easy','medium','hard'];
+ $('statsCard').classList.remove('hidden');
+ $('statsContent').innerHTML=records.map(level=>{
+  const r=stats[level];
+  const rate=r.played?Math.round(r.wins/r.played*100):0;
+  const label=level==='overall'?'OVERALL':level.toUpperCase();
+  return `<div class="player"><strong>${label}</strong><div>Games: ${r.played}</div><div>Wins: ${r.wins}</div><div>Losses: ${r.losses}</div><div>Win rate: ${rate}%</div></div>`;
+ }).join('');
+}
+
+function loadSavedProfile(){
+ const saved=JSON.parse(localStorage.getItem('tripleTroubleProfile')||'{}');
+ $('aiPlayerName').value=saved.name||'';
+ $('aiPlayerAvatar').value=avatarChoices.includes(saved.avatar)?saved.avatar:avatarChoices[0];
+}
+
+function saveProfile(){
+ const name=$('aiPlayerName').value.trim().slice(0,18)||'Player';
+ const avatar=avatarChoices.includes($('aiPlayerAvatar').value)?$('aiPlayerAvatar').value:avatarChoices[0];
+ localStorage.setItem('tripleTroubleProfile',JSON.stringify({name,avatar}));
+ $('aiPlayerName').value=name;
+ $('aiPlayerAvatar').value=avatar;
+}
+
 function escapeHTML(value){
  return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
@@ -119,7 +255,11 @@ function renderProfileSetup(){
 }
 $('playerCount').addEventListener('change',renderProfileSetup);
 renderProfileSetup();
+loadSavedProfile();
+
 function startGame(){
+ gameMode='local';
+ aiGameRecorded=false;
  const n=+$('playerCount').value; target=+$('target').value;
  players=Array.from({length:n},(_,i)=>({
   name:$(`playerName${i}`).value.trim()||`Player ${i+1}`,
@@ -131,13 +271,48 @@ function startGame(){
  $('targetPill').textContent=`TARGET: ${target}`;$('message').textContent="Roll the dice or bank your points.";
  render();
 }
+function startAIGame(){
+ saveProfile();
+ gameMode='ai';
+ aiDifficulty=$('aiDifficulty').value;
+ target=+$('aiTarget').value;
+ const profile=JSON.parse(localStorage.getItem('tripleTroubleProfile')||'{}');
+ players=[
+  {name:profile.name||'Player',avatar:profile.avatar||avatarChoices[0],score:0},
+  {name:aiDifficulty.charAt(0).toUpperCase()+aiDifficulty.slice(1)+' AI',avatar:'🤖',score:0}
+ ];
+ current=0;turnPoints=0;gameOver=false;busy=false;aiGameRecorded=false;
+ $('aiSetupCard').classList.add('hidden');
+ $('gameCard').classList.remove('hidden');
+ $('targetPill').textContent=`TARGET: ${target}`;
+ $('message').textContent=`You are playing against ${players[1].name}. Good luck!`;
+ render();
+}
+
+function scheduleAITurn(){
+ if(gameMode!=='ai'||current!==1||gameOver||busy)return;
+ setTimeout(()=>{
+  if(gameMode!=='ai'||current!==1||gameOver||busy)return;
+  const ai=players[1];
+  const human=players[0];
+  const needed=target-ai.score;
+  let threshold=aiDifficulty==='easy'?15:aiDifficulty==='medium'?23:32;
+  if(needed<=threshold)threshold=Math.max(6,needed-1);
+  if(human.score>=target-15&&aiDifficulty==='hard')threshold+=8;
+  if(turnPoints>=threshold)bank();
+  else roll();
+ },1000);
+}
+
 function render(){
  $('turnTitle').textContent=gameOver?"GAME OVER":`${players[current].name}'s turn`;
  $('turnScore').textContent=turnPoints;
  $('players').innerHTML=players.map((p,i)=>`<div class="player ${i===current&&!gameOver?'active':''}"><div class="name">${p.avatar} ${escapeHTML(p.name)}${i===current&&!gameOver?' · YOUR TURN':''}</div><div class="score">${p.score}</div><div class="status">${p.score>=target?'🏆 Winner':i===current&&!gameOver?'Playing now':'Banked points'}</div></div>`).join('');
- $('roll').disabled=gameOver||busy;$('bank').disabled=gameOver||busy||turnPoints===0;
+ const aiTurn=gameMode==='ai'&&current===1;
+ $('roll').disabled=gameOver||busy||aiTurn;
+ $('bank').disabled=gameOver||busy||turnPoints===0||aiTurn;
 }
-function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();}
+function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();scheduleAITurn();}
 function roll(){
  if(gameOver||busy)return;
  busy=true;
@@ -173,24 +348,39 @@ function roll(){
     $('message').textContent=`Safe roll! +${gain} points. Roll again or bank.`;
    }
    render();
+   scheduleAITurn();
   }
  },1450);
 }
+function recordAIResult(humanWon){
+ if(gameMode!=='ai'||aiGameRecorded)return;
+ const stats=loadAIStats();
+ const result=humanWon?'losses':'wins';
+ [stats.overall,stats[aiDifficulty]].forEach(record=>{
+  record.played++;
+  record[result]++;
+ });
+ saveAIStats(stats);
+ aiGameRecorded=true;
+}
+
 function bank(){
  if(gameOver||busy||turnPoints===0)return;
  players[current].score+=turnPoints;
  const banked=turnPoints;turnPoints=0;
  if(players[current].score>=target){
-  gameOver=true;$('message').textContent=`🎉 ${players[current].name} wins with ${players[current].score} points!`;
+  gameOver=true;
+  if(gameMode==='ai')recordAIResult(current===0);
+  $('message').textContent=`🎉 ${players[current].name} wins with ${players[current].score} points!`;
   render();return;
  }
  $('message').textContent=`${players[current].name} banked ${banked} points. Next player's turn.`;
  nextPlayer();
 }
 $('start').addEventListener('click',startGame);
+$('startAI').addEventListener('click',startAIGame);
 $('roll').addEventListener('click',roll);
 $('bank').addEventListener('click',bank);
-$('restart').addEventListener('click',()=>{$('gameCard').classList.add('hidden');$('setupCard').classList.remove('hidden')});
-</script>
+$('restart').addEventListener('click',showMainMenu);</script>
 </body>
 </html>
