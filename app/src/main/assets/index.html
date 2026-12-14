@@ -36,16 +36,16 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .pill{background:#26364b;color:var(--accent);padding:7px 11px;border-radius:99px;font-size:.8rem;font-weight:700}
 .dice-stage{height:190px;position:relative;display:flex;align-items:center;justify-content:center;perspective:800px;overflow:hidden}
 .dice{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);padding:24px 0;transition:opacity .2s,transform .3s}
-.die{width:clamp(65px,19vw,100px);aspect-ratio:1;background:#f7f8fc;color:#172033;border-radius:18px;display:grid;place-items:center;font-size:clamp(2.2rem,9vw,3.7rem);font-weight:900;box-shadow:inset 0 -5px 0 #d4d9e4,0 8px 15px #0004}
-.die.rolling{animation:shake .28s ease-in-out}
 .dice-stage.cup-active .dice{opacity:0;transform:scale(.75)}
 .dice-cup{position:absolute;width:154px;height:158px;left:50%;top:50%;opacity:0;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
 .dice-stage.cup-active .dice-cup{animation:cup-action 1.45s ease-in-out forwards}
-.cup-body{position:absolute;left:13px;top:17px;width:128px;height:128px;border-radius:20px 20px 42px 42px;background:linear-gradient(100deg,#263244 0%,#718096 18%,#263448 38%,#111a29 72%,#536176 100%);border:2px solid #91a0b5;box-shadow:inset 0 5px 12px #ffffff35,inset 0 -12px 15px #0008,0 18px 22px #0008;clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);display:grid;place-items:center}
+.cup-body{position:absolute;left:13px;top:17px;width:128px;height:128px;border-radius:20px 20px 42px 42px;background:linear-gradient(100deg,#263244,#718096 18%,#263448 38%,#111a29 72%,#536176);border:2px solid #91a0b5;box-shadow:inset 0 5px 12px #ffffff35,inset 0 -12px 15px #0008,0 18px 22px #0008;clip-path:polygon(0 0,100% 0,86% 100%,14% 100%);display:grid;place-items:center}
 .cup-body span{font-size:2rem;font-weight:1000;letter-spacing:-2px;color:#79e0b2;text-shadow:0 2px 8px #000}
 .cup-rim{position:absolute;z-index:2;left:7px;top:10px;width:140px;height:25px;border-radius:50%;background:linear-gradient(#d6deea,#65758b 45%,#1b2638 80%);border:2px solid #aab6c7;box-shadow:0 5px 8px #0008}
 .cup-base{position:absolute;bottom:2px;left:25px;width:104px;height:15px;border-radius:50%;background:#101827;filter:blur(5px);opacity:.7}
 @keyframes cup-action{0%{opacity:0;transform:translate(-50%,-65%) rotateX(18deg) scale(.8)}10%{opacity:1}20%,35%,50%{transform:translate(-50%,-50%) rotateZ(-9deg) rotateX(10deg)}27%,42%,58%{transform:translate(-50%,-50%) rotateZ(9deg) rotateX(10deg)}70%{opacity:1;transform:translate(-50%,-55%) rotateX(15deg)}100%{opacity:0;transform:translate(-50%,-190%) rotateX(55deg) scale(.85)}}
+.die{width:clamp(65px,19vw,100px);aspect-ratio:1;background:#f7f8fc;color:#172033;border-radius:18px;display:grid;place-items:center;font-size:clamp(2.2rem,9vw,3.7rem);font-weight:900;box-shadow:inset 0 -5px 0 #d4d9e4,0 8px 15px #0004}
+.die.rolling{animation:shake .28s ease-in-out}
 @keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(9deg) translateY(-5px)}75%{transform:rotate(-9deg) translateY(4px)}}
 .turnscore{text-align:center}
 .turnscore small{color:var(--muted);font-weight:600;letter-spacing:1px}
@@ -102,7 +102,43 @@ let players=[], current=0, turnPoints=0, target=100, gameOver=false, busy=false;
 const $=id=>document.getElementById(id);
 const avatarChoices=['👑','😎','🐺','🔥','🎮'];
 function escapeHTML(value){
- return String(value).replace(/[&function roll(){
+ return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function renderProfileSetup(){
+ const n=+$('playerCount').value;
+ $('profileSetup').innerHTML=Array.from({length:n},(_,i)=>`
+  <div class="profile-item">
+   <strong>Player ${i+1}</strong>
+   <div class="profile-fields" style="margin-top:8px">
+    <input id="playerName${i}" maxlength="18" placeholder="Player ${i+1}" aria-label="Player ${i+1} name">
+    <select id="playerAvatar${i}" aria-label="Player ${i+1} avatar">
+     ${avatarChoices.map(a=>`<option value="${a}">${a}</option>`).join('')}
+    </select>
+   </div>
+  </div>`).join('');
+}
+$('playerCount').addEventListener('change',renderProfileSetup);
+renderProfileSetup();
+function startGame(){
+ const n=+$('playerCount').value; target=+$('target').value;
+ players=Array.from({length:n},(_,i)=>({
+  name:$(`playerName${i}`).value.trim()||`Player ${i+1}`,
+  avatar:$(`playerAvatar${i}`).value,
+  score:0
+ }));
+ current=0;turnPoints=0;gameOver=false;busy=false;
+ $('setupCard').classList.add('hidden');$('gameCard').classList.remove('hidden');
+ $('targetPill').textContent=`TARGET: ${target}`;$('message').textContent="Roll the dice or bank your points.";
+ render();
+}
+function render(){
+ $('turnTitle').textContent=gameOver?"GAME OVER":`${players[current].name}'s turn`;
+ $('turnScore').textContent=turnPoints;
+ $('players').innerHTML=players.map((p,i)=>`<div class="player ${i===current&&!gameOver?'active':''}"><div class="name">${p.avatar} ${escapeHTML(p.name)}${i===current&&!gameOver?' · YOUR TURN':''}</div><div class="score">${p.score}</div><div class="status">${p.score>=target?'🏆 Winner':i===current&&!gameOver?'Playing now':'Banked points'}</div></div>`).join('');
+ $('roll').disabled=gameOver||busy;$('bank').disabled=gameOver||busy||turnPoints===0;
+}
+function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();}
+function roll(){
  if(gameOver||busy)return;
  busy=true;
  $('diceStage').classList.add('cup-active');
@@ -120,9 +156,7 @@ function escapeHTML(value){
    $('die'+i).classList.remove('rolling');
   });
   busy=false;
-
   const threes=dice.filter(v=>v===3).length;
-
   if(threes===1){
    $('message').textContent=`BUST! Exactly one 3! ${turnPoints} turn points lost.`;
    turnPoints=0;
@@ -131,7 +165,6 @@ function escapeHTML(value){
   }else{
    const gain=dice.reduce((a,b)=>a+b,0);
    turnPoints+=gain;
-
    if(threes===2){
     $('message').textContent=`⚡ DOUBLE TROUBLE! YOU SURVIVED! +${gain} points. Bank or roll again.`;
    }else if(threes===3){
@@ -142,54 +175,6 @@ function escapeHTML(value){
    render();
   }
  },1450);
-}ameCard').classList.remove('hidden');
- $('targetPill').textContent=`TARGET: ${target}`;$('message').textContent="Roll the dice or bank your points.";
- render();
-}
-function render(){
- $('turnTitle').textContent=gameOver?"GAME OVER":`${players[current].name}'s turn`;
- $('turnScore').textContent=turnPoints;
- $('players').innerHTML=players.map((p,i)=>`<div class="player ${i===current&&!gameOver?'active':''}"><div class="name">${p.avatar} ${escapeHTML(p.name)}${i===current&&!gameOver?' · YOUR TURN':''}</div><div class="score">${p.score}</div><div class="status">${p.score>=target?'🏆 Winner':i===current&&!gameOver?'Playing now':'Banked points'}</div></div>`).join('');
- $('roll').disabled=gameOver||busy;$('bank').disabled=gameOver||busy||turnPoints===0;
-}
-function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();}
-function roll(){
- if(gameOver||busy)return;
- busy=true;render();
- const dice=Array.from({length:3},()=>Math.floor(Math.random()*6)+1);
- for(let i=0;i<3;i++){
-  const d=$('die'+i);
-  d.classList.add('rolling');
-  d.textContent='…';
- }
- setTimeout(()=>{
-  dice.forEach((v,i)=>{
-   $('die'+i).textContent=v;
-   $('die'+i).classList.remove('rolling');
-  });
-  busy=false;
-
-  const threes=dice.filter(v=>v===3).length;
-
-  if(threes===1){
-   $('message').textContent=`BUST! Exactly one 3! ${turnPoints} turn points lost.`;
-   turnPoints=0;
-   render();
-   setTimeout(()=>{if(!gameOver)nextPlayer()},1100);
-  }else{
-   const gain=dice.reduce((a,b)=>a+b,0);
-   turnPoints+=gain;
-
-   if(threes===2){
-    $('message').textContent=`⚡ DOUBLE TROUBLE! YOU SURVIVED! +${gain} points. Bank or roll again.`;
-   }else if(threes===3){
-    $('message').textContent=`🔥 TRIPLE TROUBLE! UNBELIEVABLE! +${gain} points. Bank or roll again.`;
-   }else{
-    $('message').textContent=`Safe roll! +${gain} points. Roll again or bank.`;
-   }
-   render();
-  }
- },360);
 }
 function bank(){
  if(gameOver||busy||turnPoints===0)return;
