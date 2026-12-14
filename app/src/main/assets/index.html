@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Triple Trouble — Dice Game</title>
+<style>
+:root{--bg:#101522;--panel:#1b2435;--panel2:#222e43;--text:#f4f7ff;--muted:#a8b4c8;--accent:#79e0b2;--red:#ff737b;--gold:#ffd36e}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at top,#24334b 0,#101522 58%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);min-height:100vh;padding:18px}
+main{max-width:720px;margin:0 auto}
+header{text-align:center;padding:10px 0 20px}
+.logo{font-size:clamp(2rem,8vw,3.2rem);font-weight:900;letter-spacing:-2px}
+.logo span{color:var(--accent)}
+.tagline{color:var(--muted);margin-top:4px}
+.card{background:rgba(27,36,53,.94);border:1px solid #34425a;border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 12px 30px #0003}
+.setup{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+label{display:block;color:var(--muted);font-size:.85rem;margin-bottom:6px}
+select,input{background:#111a29;color:var(--text);border:1px solid #45536a;border-radius:10px;padding:12px;font:inherit}
+input{width:100%;min-width:100px}
+.setup .field{flex:1;min-width:130px}
+button{border:0;border-radius:13px;padding:14px 18px;font:700 1rem system-ui;cursor:pointer;transition:transform .08s,filter .15s}
+button:active{transform:scale(.98)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:var(--accent);color:#10221b}
+.secondary{background:#34445d;color:var(--text)}
+.danger{background:#5b2934;color:#ffdfe1}
+.players{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.player{padding:13px;border-radius:14px;background:#111a29;border:1px solid #34425a}
+.player.active{border:2px solid var(--accent);background:#203449}
+.player .name{font-weight:700;overflow-wrap:anywhere}
+.player .score{font-size:1.8rem;font-weight:900;color:var(--gold);margin-top:3px}
+.player .status{font-size:.78rem;color:var(--muted)}
+.turnline{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.turnline h2{margin:0;font-size:1.2rem}
+.pill{background:#26364b;color:var(--accent);padding:7px 11px;border-radius:99px;font-size:.8rem;font-weight:700}
+.dice{display:flex;justify-content:center;gap:clamp(10px,4vw,22px);padding:24px 0}
+.die{width:clamp(65px,19vw,100px);aspect-ratio:1;background:#f7f8fc;color:#172033;border-radius:18px;display:grid;place-items:center;font-size:clamp(2.2rem,9vw,3.7rem);font-weight:900;box-shadow:inset 0 -5px 0 #d4d9e4,0 8px 15px #0004}
+.die.rolling{animation:shake .28s ease-in-out}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(9deg) translateY(-5px)}75%{transform:rotate(-9deg) translateY(4px)}}
+.turnscore{text-align:center}
+.turnscore small{color:var(--muted);font-weight:600;letter-spacing:1px}
+.turnscore .big{font-size:3rem;font-weight:900;color:var(--accent);line-height:1.1}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.message{min-height:52px;text-align:center;color:var(--muted);padding:12px 4px 0;font-weight:600}
+.rules{color:var(--muted);font-size:.9rem;line-height:1.55}
+.rules strong{color:var(--text)}
+.hidden{display:none!important}
+footer{text-align:center;color:#74839a;font-size:.75rem;padding:8px}
+@media(max-width:420px){body{padding:12px}.card{padding:14px}.players{gap:8px}.player{padding:10px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="logo">TRIPLE <span>TROUBLE</span></div><div class="tagline">Three dice. One bad 3. Everything at risk this turn.</div></header>
+
+<section class="card" id="setupCard">
+<h2 style="margin-top:0">Set up the game</h2>
+<div class="setup">
+<div class="field"><label for="playerCount">Players</label><select id="playerCount"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+<div class="field"><label for="target">Winning score</label><select id="target"><option>100</option><option>150</option><option>200</option><option>250</option></select></div>
+<button class="primary" id="start">START GAME</button>
+</div>
+<p class="rules">Each roll adds all three dice to your turn total. If <strong>any die shows 3</strong>, you lose only this turn's points. Bank whenever you want to keep them. First to the target wins.</p>
+</section>
+
+<section class="card hidden" id="gameCard">
+<div class="turnline"><h2 id="turnTitle">Player 1's turn</h2><span class="pill" id="targetPill">TARGET: 100</span></div>
+<div class="players" id="players" style="margin-top:14px"></div>
+<div class="dice"><div class="die" id="die0">⚄</div><div class="die" id="die1">⚄</div><div class="die" id="die2">⚄</div></div>
+<div class="turnscore"><small>POINTS AT RISK THIS TURN</small><div class="big" id="turnScore">0</div></div>
+<div class="actions" style="margin-top:18px"><button class="primary" id="roll">🎲 ROLL DICE</button><button class="secondary" id="bank">BANK POINTS</button></div>
+<div class="message" id="message">Roll the dice or bank your points.</div>
+<button class="danger" id="restart" style="width:100%;margin-top:8px">Restart game</button>
+</section>
+<footer>Prototype 1.0 · Triple Trouble</footer>
+</main>
+<script>
+let players=[], current=0, turnPoints=0, target=100, gameOver=false, busy=false;
+const $=id=>document.getElementById(id);
+function startGame(){
+ const n=+$('playerCount').value; target=+$('target').value;
+ players=Array.from({length:n},(_,i)=>({name:`Player ${i+1}`,score:0}));
+ current=0;turnPoints=0;gameOver=false;busy=false;
+ $('setupCard').classList.add('hidden');$('gameCard').classList.remove('hidden');
+ $('targetPill').textContent=`TARGET: ${target}`;$('message').textContent="Roll the dice or bank your points.";
+ render();
+}
+function render(){
+ $('turnTitle').textContent=gameOver?"GAME OVER":`${players[current].name}'s turn`;
+ $('turnScore').textContent=turnPoints;
+ $('players').innerHTML=players.map((p,i)=>`<div class="player ${i===current&&!gameOver?'active':''}"><div class="name">${p.name}${i===current&&!gameOver?' · YOUR TURN':''}</div><div class="score">${p.score}</div><div class="status">${p.score>=target?'🏆 Winner':i===current&&!gameOver?'Playing now':'Banked points'}</div></div>`).join('');
+ $('roll').disabled=gameOver||busy;$('bank').disabled=gameOver||busy||turnPoints===0;
+}
+function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();}
+function roll(){
+ if(gameOver||busy)return;busy=true;render();
+ const dice=Array.from({length:3},()=>Math.floor(Math.random()*6)+1);
+ for(let i=0;i<3;i++){const d=$('die'+i);d.classList.add('rolling');d.textContent='…';}
+ setTimeout(()=>{
+  dice.forEach((v,i)=>{$('die'+i).textContent=v;$('die'+i).classList.remove('rolling')});
+  busy=false;
+  if(dice.includes(3)){
+   $('message').textContent=`BUST! A 3 appeared. ${turnPoints} turn points lost.`;
+   turnPoints=0;render();$('bank').disabled=true;
+   setTimeout(()=>{if(!gameOver)nextPlayer()},1100);
+  }else{
+   const gain=dice.reduce((a,b)=>a+b,0);turnPoints+=gain;
+   $('message').textContent=`Safe roll! +${gain} points. Roll again or bank.`;
+   render();
+  }
+ },360);
+}
+function bank(){
+ if(gameOver||busy||turnPoints===0)return;
+ players[current].score+=turnPoints;
+ const banked=turnPoints;turnPoints=0;
+ if(players[current].score>=target){
+  gameOver=true;$('message').textContent=`🎉 ${players[current].name} wins with ${players[current].score} points!`;
+  render();return;
+ }
+ $('message').textContent=`${players[current].name} banked ${banked} points. Next player's turn.`;
+ nextPlayer();
+}
+$('start').addEventListener('click',startGame);
+$('roll').addEventListener('click',roll);
+$('bank').addEventListener('click',bank);
+$('restart').addEventListener('click',()=>{$('gameCard').classList.add('hidden');$('setupCard').classList.remove('hidden')});
+</script>
+</body>
+</html>
