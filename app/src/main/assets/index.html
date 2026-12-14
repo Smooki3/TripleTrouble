@@ -94,18 +94,37 @@ function render(){
 }
 function nextPlayer(){current=(current+1)%players.length;turnPoints=0;render();}
 function roll(){
- if(gameOver||busy)return;busy=true;render();
+ if(gameOver||busy)return;
+ busy=true;render();
  const dice=Array.from({length:3},()=>Math.floor(Math.random()*6)+1);
- for(let i=0;i<3;i++){const d=$('die'+i);d.classList.add('rolling');d.textContent='…';}
+ for(let i=0;i<3;i++){
+  const d=$('die'+i);
+  d.classList.add('rolling');
+  d.textContent='…';
+ }
  setTimeout(()=>{
-  dice.forEach((v,i)=>{$('die'+i).textContent=v;$('die'+i).classList.remove('rolling')});
+  dice.forEach((v,i)=>{
+   $('die'+i).textContent=v;
+   $('die'+i).classList.remove('rolling');
+  });
   busy=false;
-  if(dice.includes(3)){
-   $('message').textContent=`BUST! A 3 appeared. ${turnPoints} turn points lost.`;
-   turnPoints=0;render();$('bank').disabled=true;
+
+  const threes=dice.filter(v=>v===3).length;
+
+  if(threes===1){
+   $('message').textContent=`BUST! Exactly one 3! ${turnPoints} turn points lost.`;
+   turnPoints=0;
+   render();
    setTimeout(()=>{if(!gameOver)nextPlayer()},1100);
+  }else if(threes===2){
+   $('message').textContent='⚡ DOUBLE TROUBLE! YOU SURVIVED! Keep your points or roll again.';
+   render();
+  }else if(threes===3){
+   $('message').textContent='🔥 TRIPLE TROUBLE! UNBELIEVABLE! Keep your points or roll again.';
+   render();
   }else{
-   const gain=dice.reduce((a,b)=>a+b,0);turnPoints+=gain;
+   const gain=dice.reduce((a,b)=>a+b,0);
+   turnPoints+=gain;
    $('message').textContent=`Safe roll! +${gain} points. Roll again or bank.`;
    render();
   }
