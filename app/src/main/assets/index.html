@@ -149,16 +149,17 @@ function roll(){
    turnPoints=0;
    render();
    setTimeout(()=>{if(!gameOver)nextPlayer()},1100);
-  }else if(threes===2){
-   $('message').textContent='⚡ DOUBLE TROUBLE! YOU SURVIVED! Keep your points or roll again.';
-   render();
-  }else if(threes===3){
-   $('message').textContent='🔥 TRIPLE TROUBLE! UNBELIEVABLE! Keep your points or roll again.';
-   render();
   }else{
    const gain=dice.reduce((a,b)=>a+b,0);
    turnPoints+=gain;
-   $('message').textContent=`Safe roll! +${gain} points. Roll again or bank.`;
+
+   if(threes===2){
+    $('message').textContent=`⚡ DOUBLE TROUBLE! YOU SURVIVED! +${gain} points. Bank or roll again.`;
+   }else if(threes===3){
+    $('message').textContent=`🔥 TRIPLE TROUBLE! UNBELIEVABLE! +${gain} points. Bank or roll again.`;
+   }else{
+    $('message').textContent=`Safe roll! +${gain} points. Roll again or bank.`;
+   }
    render();
   }
  },360);
