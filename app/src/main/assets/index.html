@@ -194,12 +194,22 @@ function saveProfileAndReturn(){
  showMainMenu();
 }
 function loadAIStats(){
- return JSON.parse(localStorage.getItem('tripleTroubleAIStats')||'null')||{
+ const stats=JSON.parse(localStorage.getItem('tripleTroubleAIStats')||'null')||{
   overall:{played:0,wins:0,losses:0},
   easy:{played:0,wins:0,losses:0},
   medium:{played:0,wins:0,losses:0},
   hard:{played:0,wins:0,losses:0}
  };
+ if(localStorage.getItem('tripleTroubleStatsFixed')!=='yes'){
+  ['overall','easy','medium','hard'].forEach(level=>{
+   const wins=stats[level].wins;
+   stats[level].wins=stats[level].losses;
+   stats[level].losses=wins;
+  });
+  localStorage.setItem('tripleTroubleAIStats',JSON.stringify(stats));
+  localStorage.setItem('tripleTroubleStatsFixed','yes');
+ }
+ return stats;
 }
 
 function saveAIStats(stats){
@@ -355,7 +365,7 @@ function roll(){
 function recordAIResult(humanWon){
  if(gameMode!=='ai'||aiGameRecorded)return;
  const stats=loadAIStats();
- const result=humanWon?'losses':'wins';
+ const result=humanWon?'wins':'losses';
  [stats.overall,stats[aiDifficulty]].forEach(record=>{
   record.played++;
   record[result]++;
